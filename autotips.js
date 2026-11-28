@@ -325,20 +325,29 @@
     });
   }
 
-  /* 11 – double, triple, moitié, prédécesseur, successeur, carré d'un nombre entier */
+  /* 11 – double, triple, moitié d'un nombre facile à calculer de tête */
+  /* Les nombres sont écrits en dixièmes (t) pour éviter toute erreur d'arrondi : 34 -> 3,4. */
+  function dix(t) { return frStr(deplacer(String(t), -1)); }
   var PROPS = [
-    { nom: 'le double de', n: function () { return rnd(2, 25); }, calc: function (n) { return 2 * n; }, op: function (n) { return '2 \u00d7 ' + n; } },
-    { nom: 'le triple de', n: function () { return rnd(2, 25); }, calc: function (n) { return 3 * n; }, op: function (n) { return '3 \u00d7 ' + n; } },
-    { nom: 'la moitié de', n: function () { return 2 * rnd(2, 25); }, calc: function (n) { return n / 2; }, op: function (n) { return n + ' \u00f7 2'; } },
-    { nom: 'le prédécesseur de', n: function () { return rnd(2, 199); }, calc: function (n) { return n - 1; }, op: function (n) { return n + ' ' + MOINS + ' 1'; } },
-    { nom: 'le successeur de', n: function () { return rnd(2, 199); }, calc: function (n) { return n + 1; }, op: function (n) { return n + ' + 1'; } },
-    { nom: 'le carré de', n: function () { return rnd(2, 15); }, calc: function (n) { return n * n; }, op: function (n) { return n + sup(2); } }
+    { nom: 'le double de',
+      t: function () { return Math.random() < 0.6 ? 10 * rnd(6, 60) : rnd(11, 99); },
+      res: function (t) { return 2 * t; }, op: function (t) { return '2 \u00d7 ' + dix(t); } },
+    { nom: 'le triple de',
+      t: function () { return Math.random() < 0.7 ? 10 * rnd(3, 30) : 10 * rnd(1, 10) + 5; },
+      res: function (t) { return 3 * t; }, op: function (t) { return '3 \u00d7 ' + dix(t); } },
+    { nom: 'la moitié de',
+      t: function () { return Math.random() < 0.5 ? 10 * rnd(4, 80) : 10 * rnd(1, 20) + 2 * rnd(1, 4); },
+      res: function (t) { return t / 2; }, op: function (t) { return dix(t) + ' \u00f7 2'; } }
   ];
+  function question11(p) {
+    var t = p.t(), r = p.res(t);
+    return { q: 'Calcule ' + p.nom + ' ' + dix(t) + '.', a: p.op(t) + ' = ' + dix(r), v: vNum(Number(deplacer(String(r), -1))) };
+  }
   function gen11() {
-    return shuffle(PROPS).slice(0, 4).map(function (p) {
-      var n = p.n(), r = p.calc(n);
-      return { q: 'Calcule ' + p.nom + ' ' + n + '.', a: p.op(n) + ' = ' + r, v: vNum(r) };
-    });
+    var out = shuffle(PROPS).map(question11), extra;
+    do { extra = question11(pick(PROPS)); } while (out.some(function (x) { return x.q === extra.q; }));
+    out.push(extra);
+    return shuffle(out);
   }
 
   /* 19 – Triangles, quadrilatères particuliers, médiatrice */
