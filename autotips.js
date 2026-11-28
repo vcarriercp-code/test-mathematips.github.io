@@ -69,7 +69,6 @@
   function vOrdre(vals) { return { t: 'ordre', vals: vals.map(Number) }; }
   function vSym(sym) { return { t: 'sym', sym: sym }; }
   function vSci(mant, e) { return { t: 'sci', m: Number(mant), e: e }; }
-  function vExpr(liste) { return { t: 'expr', liste: liste }; }
   function vMots(alts) { return { t: 'mots', alts: alts }; }
 
   function sansAccents(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
@@ -167,11 +166,6 @@
       if (u.indexOf('=') >= 0) u = u.slice(u.lastIndexOf('=') + 1);
       var r1 = /^([+\-]?\d+\.?\d*)\*?10\^?\(?([+\-]?\d+)\)?$/.exec(u) || /^([+\-]?\d+\.?\d*)e([+\-]?\d+)$/.exec(u);
       return !!r1 && proche(Number(r1[1]), v.m) && Number(r1[2]) === v.e;
-    }
-    if (v.t === 'expr') {
-      var e = t.toLowerCase().replace(/[\u00d7\u00b7]/g, '*').replace(/\u00f7/g, '/').replace(/\u00b2/g, '^2').replace(/,/g, '.').replace(/\s+/g, '');
-      if (e.indexOf('=') >= 0) e = e.slice(e.lastIndexOf('=') + 1);
-      return v.liste.indexOf(e.replace(/[()]/g, '')) >= 0;
     }
     if (v.t === 'mots') {
       var tokens = sansAccents(t).split(/[^a-z0-9]+/).filter(Boolean);
@@ -315,45 +309,35 @@
     ];
   }
 
-  /* 10 – Critères de divisibilité par 2, 3, 5, 9 */
+  /* 10 – Critères de divisibilité par 2, 3, 5, 9 et 10 */
   function gen10() {
-    return shuffle([2, 3, 5, 9]).map(function (c) {
+    return shuffle([2, 3, 5, 9, 10]).slice(0, 4).map(function (c) {
       var oui = Math.random() < 0.5, n;
       do { n = rnd(100, 9999); } while ((n % c === 0) !== oui);
       var ch = String(n).split(''), s = 0, last = ch[ch.length - 1];
       ch.forEach(function (x) { s += +x; });
       var somme = ch.join(' + ') + ' = ' + s, rep;
       if (c === 2) rep = oui ? 'Oui, car son dernier chiffre (' + last + ') est pair.' : 'Non, car son dernier chiffre (' + last + ') est impair.';
+      else if (c === 10) rep = oui ? 'Oui, car il se termine par 0.' : 'Non, car il ne se termine pas par 0 (son dernier chiffre est ' + last + ').';
       else if (c === 5) rep = oui ? 'Oui, car il se termine par ' + last + '.' : 'Non, car il se termine par ' + last + ' (ni 0 ni 5).';
       else rep = oui ? 'Oui, car ' + somme + ' et ' + s + ' est un multiple de ' + c + '.' : 'Non, car ' + somme + ' et ' + s + ' n\u2019est pas un multiple de ' + c + '.';
       return { q: 'Le nombre ' + frStr(String(n)) + ' est-il divisible par ' + c + ' ? Justifie.', a: rep, v: vOuiNon(oui) };
     });
   }
 
-  /* 11 – double, triple, moitié, prédécesseur, successeur, carré */
+  /* 11 – double, triple, moitié, prédécesseur, successeur, carré d'un nombre entier */
   var PROPS = [
-    { nom: 'le double de', sym: '2' + iN(), f: function (n) { return 2 * n; } },
-    { nom: 'le triple de', sym: '3' + iN(), f: function (n) { return 3 * n; } },
-    { nom: 'la moitié de', sym: frac(iN(), 2), f: function (n) { return n / 2; }, pair: true },
-    { nom: 'le prédécesseur de', sym: iN() + ' ' + MOINS + ' 1', f: function (n) { return n - 1; } },
-    { nom: 'le successeur de', sym: iN() + ' + 1', f: function (n) { return n + 1; } },
-    { nom: 'le carré de', sym: iN() + sup(2), f: function (n) { return n * n; } }
+    { nom: 'le double de', n: function () { return rnd(2, 25); }, calc: function (n) { return 2 * n; }, op: function (n) { return '2 \u00d7 ' + n; } },
+    { nom: 'le triple de', n: function () { return rnd(2, 25); }, calc: function (n) { return 3 * n; }, op: function (n) { return '3 \u00d7 ' + n; } },
+    { nom: 'la moitié de', n: function () { return 2 * rnd(2, 25); }, calc: function (n) { return n / 2; }, op: function (n) { return n + ' \u00f7 2'; } },
+    { nom: 'le prédécesseur de', n: function () { return rnd(2, 199); }, calc: function (n) { return n - 1; }, op: function (n) { return n + ' ' + MOINS + ' 1'; } },
+    { nom: 'le successeur de', n: function () { return rnd(2, 199); }, calc: function (n) { return n + 1; }, op: function (n) { return n + ' + 1'; } },
+    { nom: 'le carré de', n: function () { return rnd(2, 15); }, calc: function (n) { return n * n; }, op: function (n) { return n + sup(2); } }
   ];
-  var ALTS11 = {
-    'le double de': ['2n', '2*n', 'n*2', 'n+n'],
-    'le triple de': ['3n', '3*n', 'n*3', 'n+n+n'],
-    'la moitié de': ['n/2', '0.5n', '0.5*n', 'n*0.5', '1/2n', '1/2*n', 'n*1/2'],
-    'le prédécesseur de': ['n-1', '-1+n'],
-    'le successeur de': ['n+1', '1+n'],
-    'le carré de': ['n^2', 'n*n']
-  };
   function gen11() {
     return shuffle(PROPS).slice(0, 4).map(function (p) {
-      if (Math.random() < 0.5) {
-        return { q: 'Pour un nombre entier ' + iN() + ', exprime ' + p.nom + ' ' + iN() + ' en fonction de ' + iN() + '.', a: p.sym, v: vExpr(ALTS11[p.nom]) };
-      }
-      var n = p.pair ? 2 * rnd(2, 10) : rnd(2, 20);
-      return { q: 'Pour ' + iN() + ' = ' + n + ', calcule ' + p.nom + ' ' + iN() + '.', a: p.sym + ' = ' + p.f(n), v: vNum(p.f(n)) };
+      var n = p.n(), r = p.calc(n);
+      return { q: 'Calcule ' + p.nom + ' ' + n + '.', a: p.op(n) + ' = ' + r, v: vNum(r) };
     });
   }
 
@@ -556,7 +540,7 @@
     7: 'Écrire un nombre sous de multiples formes',
     8: 'Passer de l\u2019écriture décimale à l\u2019écriture scientifique',
     9: 'Connaître les carrés des nombres entiers compris entre 1 et 12',
-    10: 'Appliquer les critères de divisibilité par 2, 3, 5, 9',
+    10: 'Appliquer les critères de divisibilité par 2, 3, 5, 9 et 10',
     11: 'Pour un nombre entier n, exprimer son double, son triple, sa moitié, son prédécesseur, son successeur, son carré',
     19: 'Identifier des triangles, des quadrilatères particuliers, une médiatrice',
     20: 'Reconnaître et citer des angles',
