@@ -605,7 +605,7 @@
     17: [29, 27],
     18: [21, 10]
   };
-  enregistrer('3emes', { total: TOTAL, titres: TITRES, gen: GEN, series: SERIES, dossier: 'images/3emes/lecons/' });
+  enregistrer('3emes', { nbAutotips: 32, total: TOTAL, titres: TITRES, gen: GEN, series: SERIES, dossier: 'images/3emes/lecons/' });
 
   /* Une série est disponible quand tous ses Auto'Tips ont un générateur de questions. */
   function serieComplete(D, n) {
@@ -642,7 +642,15 @@
   var figLecon = document.getElementById('autotips-lecon-figure');
   var imgLecon = document.getElementById('autotips-lecon-image');
   var absLecon = document.getElementById('autotips-lecon-absent');
+  var libelleLecon = document.getElementById('autotips-lecon-libelle');
   var corrige = false;
+
+  /* Sans série choisie, la liste propose tous les Auto'Tips (1 à nbAutotips). */
+  function tousLesAutotips() {
+    var t = [];
+    for (var k = 1; k <= (D.nbAutotips || 32); k++) t.push(k);
+    return t;
+  }
 
   function option(valeur, texte, desactive) {
     var o = document.createElement('option');
@@ -681,10 +689,11 @@
   }
 
   function majLecons() {
-    var n = selSerie.value, l = (n && D.series[n]) || [];
+    var n = selSerie.value, l = n ? (D.series[n] || []) : tousLesAutotips();
+    if (libelleLecon) libelleLecon.textContent = n ? 'Auto\u2019Tips li\u00e9s \u00e0 cette s\u00e9rie' : 'Tous les Auto\u2019Tips';
     selLecon.innerHTML = '';
     figLecon.hidden = true;
-    selLecon.appendChild(option('', !n ? 'Choisis d\u2019abord une série' : l.length ? 'Choisir un Auto\u2019Tips\u2026' : 'Aucun Auto\u2019Tips pour cette série'));
+    selLecon.appendChild(option('', l.length ? 'Choisir un Auto\u2019Tips\u2026' : 'Aucun Auto\u2019Tips pour cette série'));
     l.forEach(function (x) { selLecon.appendChild(option(String(x), 'Auto\u2019Tips ' + x)); });
     selLecon.disabled = !l.length;
   }

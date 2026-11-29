@@ -399,5 +399,5 @@
     7: [3, 5, 9, 25], 8: [1, 9, 24, 25], 9: [2, 4, 5, 26], 10: [9, 26, 31, 32], 11: [18, 23, 25, 32], 12: [6, 18, 24, 26], 13: [3, 5, 6, 32]
   };
 
-  AT.enregistrer('6emes', { total: 35, titres: TITRES, gen: GEN, series: SERIES, dossier: 'images/6emes/lecons/' });
+  AT.enregistrer('6emes', { nbAutotips: 32, total: 35, titres: TITRES, gen: GEN, series: SERIES, dossier: 'images/6emes/lecons/' });
 })();
