@@ -63,13 +63,14 @@
 
   /* ================= Vérification des réponses =================
      Chaque question porte un attribut v qui décrit la bonne réponse sous une forme que la machine sait comparer. */
-  function vNum(val, unite) { return { t: 'num', val: Number(val), u: unite || null }; }
+  function vNum(val, unite, obligatoire) { return { t: 'num', val: Number(val), u: unite || null, uOblig: !!obligatoire }; }
   function vFrac(n, d, irr) { return { t: 'frac', n: n, d: d, irr: !!irr }; }
   function vOuiNon(oui) { return { t: 'ouinon', oui: !!oui }; }
   function vOrdre(vals) { return { t: 'ordre', vals: vals.map(Number) }; }
   function vSym(sym) { return { t: 'sym', sym: sym }; }
   function vSci(mant, e) { return { t: 'sci', m: Number(mant), e: e }; }
-  function vMots(alts) { return { t: 'mots', alts: alts }; }
+  function vMots(alts, vocab) { return { t: 'mots', alts: alts, vocab: vocab || null }; }
+  function vTexte(liste) { return { t: 'texte', liste: liste.map(function (x) { return x.toLowerCase().replace(/\s+/g, ''); }) }; }
 
   function sansAccents(s) { return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function normaliserSignes(s) {
@@ -127,7 +128,9 @@
     if (v.t === 'num') {
       x = lireNombre(t);
       if (!x || !proche(x.val, v.val)) return false;
-      return v.u ? uniteAcceptee(v.u, x.reste) : true;
+      if (!v.u) return true;
+      if (v.uOblig && !uniteNorm(x.reste)) return false;
+      return uniteAcceptee(v.u, x.reste);
     }
     if (v.t === 'frac') {
       var tt = t.toLowerCase().replace(/,/g, '.');
@@ -167,9 +170,10 @@
       var r1 = /^([+\-]?\d+\.?\d*)\*?10\^?\(?([+\-]?\d+)\)?$/.exec(u) || /^([+\-]?\d+\.?\d*)e([+\-]?\d+)$/.exec(u);
       return !!r1 && proche(Number(r1[1]), v.m) && Number(r1[2]) === v.e;
     }
+    if (v.t === 'texte') return v.liste.indexOf(t.toLowerCase().replace(/\s+/g, '')) >= 0;
     if (v.t === 'mots') {
       var tokens = sansAccents(t).split(/[^a-z0-9]+/).filter(Boolean);
-      var trouves = VOCAB.filter(function (w) { return motPresent(tokens, w); });
+      var trouves = (v.vocab || VOCAB).filter(function (w) { return motPresent(tokens, w); });
       return v.alts.some(function (alt) {
         if (!alt.every(function (w) { return motPresent(tokens, w); })) return false;
         return trouves.every(function (w) { return alt.indexOf(w) >= 0; });
@@ -536,7 +540,18 @@
     return shuffle([questionTableau(t1), questionTableau(!t1), { q: a[0], a: a[1], v: vOuiNon(s1) }, { q: b[0], a: b[1], v: vOuiNon(!s1) }]);
   }
 
-  /* ================= Auto'Tips (= objectifs) =================
+  /* ================= Niveaux (3èmes, 6èmes…) =================
+     Chaque niveau fournit : total (nombre de séries), titres (nom des Auto'Tips), gen (générateurs),
+     series (Auto'Tips de chaque série) et dossier (images des leçons). */
+  var NIVEAUX = {};
+  function enregistrer(niveau, donnees) { NIVEAUX[niveau] = donnees; }
+  var outils = {
+    rnd: rnd, pick: pick, shuffle: shuffle, gcd: gcd, fr: fr, frStr: frStr, deplacer: deplacer, frac: frac, fracSimple: fracSimple,
+    sup: sup, unique4: unique4, valAlea: valAlea, vNum: vNum, vFrac: vFrac, vOuiNon: vOuiNon, vOrdre: vOrdre, vSym: vSym, vSci: vSci,
+    vMots: vMots, vTexte: vTexte, NBSP: NBSP, MOINS: MOINS, questionsDuree: gen25
+  };
+
+  /* ================= Auto'Tips 3èmes (= objectifs) =================
      Chaque Auto'Tips a un numéro, un nom, et un générateur de questions (genN ci-dessus). */
   var TOTAL = 35;                 /* nombre de séries proposées dans la liste */
   var QUESTIONS_MIN = 4;          /* une série pose au moins 4 questions (1 par Auto'Tips, plus si besoin) */
@@ -590,26 +605,34 @@
     17: [29, 27],
     18: [21, 10]
   };
-  function imageLecon(n) { return 'images/3emes/lecons/autotips-' + n + '.png'; }
+  enregistrer('3emes', { total: TOTAL, titres: TITRES, gen: GEN, series: SERIES, dossier: 'images/3emes/lecons/' });
 
+  /* Une série est disponible quand tous ses Auto'Tips ont un générateur de questions. */
+  function serieComplete(D, n) {
+    return !!D.series[n] && D.series[n].every(function (a) { return D.gen[a]; });
+  }
   /* Questions d'une série : une question par Auto'Tips, et on complète jusqu'à QUESTIONS_MIN
      en reprenant les Auto'Tips dans l'ordre (questions différentes pour un même Auto'Tips). */
-  function questionsSerie(n) {
-    var obj = SERIES[n].filter(function (a) { return GEN[a]; });
+  function questionsSerie(D, n) {
+    var obj = D.series[n].filter(function (a) { return D.gen[a]; });
     var nb = obj.length, nombres = obj.map(function () { return 1; }), total = nb, i = 0, out = [];
     while (nb && total < QUESTIONS_MIN) { nombres[i % nb]++; total++; i++; }
     obj.forEach(function (a, k) {
-      shuffle(GEN[a]()).slice(0, nombres[k]).forEach(function (x) { out.push({ q: x.q, a: x.a, v: x.v, at: a }); });
+      shuffle(D.gen[a]()).slice(0, nombres[k]).forEach(function (x) { out.push({ q: x.q, a: x.a, v: x.v, at: a }); });
     });
     return out;
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { GEN: GEN, TITRES: TITRES, SERIES: SERIES, questionsSerie: questionsSerie, verifier: verifier }; }
-  if (typeof document === 'undefined') return;
+  var API = { outils: outils, enregistrer: enregistrer, NIVEAUX: NIVEAUX, verifier: verifier, serieComplete: serieComplete, questionsSerie: questionsSerie };
+  if (typeof window !== 'undefined') window.AutoTips = API;
+  if (typeof module !== 'undefined' && module.exports) { module.exports = API; }
 
   /* ================= Interface ================= */
+  function demarrer() {
+  var niveau = document.body.getAttribute('data-niveau') || '3emes';
+  var D = NIVEAUX[niveau];
   var selSerie = document.getElementById('autotips-serie');
-  if (!selSerie) return;
+  if (!selSerie || !D) return;
   var zone = document.getElementById('autotips-zone');
   var titre = document.getElementById('autotips-titre');
   var liste = document.getElementById('autotips-questions');
@@ -627,8 +650,8 @@
     return o;
   }
   selSerie.appendChild(option('', 'Choisir une série\u2026'));
-  for (var n = 1; n <= TOTAL; n++) {
-    selSerie.appendChild(SERIES[n] ? option(String(n), 'Série ' + n) : option(String(n), 'Série ' + n + ' (bientôt disponible)', true));
+  for (var n = 1; n <= D.total; n++) {
+    selSerie.appendChild(serieComplete(D, n) ? option(String(n), 'Série ' + n) : option(String(n), 'Série ' + n + ' (bientôt disponible)', true));
   }
 
   var courantes = [];
@@ -658,7 +681,7 @@
   }
 
   function majLecons() {
-    var n = selSerie.value, l = (n && SERIES[n]) || [];
+    var n = selSerie.value, l = (n && D.series[n]) || [];
     selLecon.innerHTML = '';
     figLecon.hidden = true;
     selLecon.appendChild(option('', !n ? 'Choisis d\u2019abord une série' : l.length ? 'Choisir un Auto\u2019Tips\u2026' : 'Aucun Auto\u2019Tips pour cette série'));
@@ -669,14 +692,14 @@
   function afficherSerie() {
     var n = parseInt(selSerie.value, 10);
     corrige = false;
-    if (!n || !SERIES[n]) { if (n) selSerie.value = ''; zone.hidden = true; liste.innerHTML = ''; courantes = []; majBoutonCorrection(); majLecons(); return; }
+    if (!n || !serieComplete(D, n)) { if (n) selSerie.value = ''; zone.hidden = true; liste.innerHTML = ''; courantes = []; majBoutonCorrection(); majLecons(); return; }
     titre.textContent = 'Série ' + n;
     liste.innerHTML = '';
-    courantes = questionsSerie(n);
+    courantes = questionsSerie(D, n);
     courantes.forEach(function (x, i) {
       var li = document.createElement('li');
       var obj = document.createElement('div'); obj.className = 'objectif';
-      obj.textContent = 'Auto\u2019Tips ' + x.at + ' \u2013 ' + TITRES[x.at];
+      obj.textContent = 'Auto\u2019Tips ' + x.at + ' \u2013 ' + D.titres[x.at];
       var q = document.createElement('div'); q.className = 'enonce'; q.innerHTML = x.q;
       var champ = document.createElement('input');
       champ.type = 'text'; champ.className = 'champ-reponse'; champ.autocomplete = 'off';
@@ -698,7 +721,7 @@
     if (!k) { figLecon.hidden = true; return; }
     figLecon.hidden = false; absLecon.hidden = true; imgLecon.hidden = false;
     imgLecon.alt = 'Auto\u2019Tips ' + k;
-    imgLecon.src = imageLecon(k);
+    imgLecon.src = D.dossier + 'autotips-' + k + '.png';
   }
 
   imgLecon.addEventListener('error', function () { imgLecon.hidden = true; absLecon.hidden = false; });
@@ -707,4 +730,10 @@
   btnCorr.addEventListener('click', function () { corrige = !corrige; majBoutonCorrection(); });
   selLecon.addEventListener('change', afficherLecon);
   afficherSerie();
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  }
 })();

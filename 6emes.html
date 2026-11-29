@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIXIEMES | Mathéma'Tips</title>
+  <meta name="description" content="Mon classeur de 6ème : Auto'Tips, séquences, Algébra'Tips, devoirs, évaluations et boîte à outils.">
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>.panneau[hidden]{display:block}</style></noscript>
+</head>
+<body data-niveau="6emes">
+
+<header class="entete">
+  <a class="logo" href="index.html">
+    <img src="images/commun/logo.png" alt="Logo Mathéma'Tips" width="149" height="69">
+  </a>
+  <nav aria-label="Navigation principale">
+    <ul class="menu">
+      <li><a href="index.html">Accueil</a></li>
+      <li class="deroulant">
+        <button type="button" aria-haspopup="true">Cours</button>
+        <ul class="sous-menu">
+          <li><a href="6emes.html" aria-current="page">Sixièmes</a></li>
+          <li><a href="3emes.html">Troisièmes</a></li>
+        </ul>
+      </li>
+      <li><a href="https://ldelaporte.wixsite.com/mathematips/prof">Prof</a></li>
+      <li><a href="index.html#a-propos">À propos</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="bandeau">
+    <img src="images/accueil/carte-6eme.png" alt="" width="118" height="107">
+    <div>
+      <h1>Mon classeur de 6ème</h1>
+    </div>
+  </section>
+
+  <nav class="onglets" aria-label="Sections du classeur">
+    <button type="button" class="bouton" data-cible="autotips" aria-controls="autotips" aria-pressed="false">Auto'Tips</button>
+    <button type="button" class="bouton" data-cible="sequences" aria-controls="sequences" aria-pressed="false">Séquences</button>
+    <button type="button" class="bouton" data-cible="algebratips" aria-controls="algebratips" aria-pressed="false">Algébra'Tips</button>
+    <button type="button" class="bouton" data-cible="devoir" aria-controls="devoir" aria-pressed="false">Devoir</button>
+    <button type="button" class="bouton" data-cible="evaluations" aria-controls="evaluations" aria-pressed="false">Évaluations</button>
+    <button type="button" class="bouton" data-cible="outils" aria-controls="outils" aria-pressed="false">Boîte à outils</button>
+  </nav>
+
+  <section class="bloc panneau" id="organisation">
+    <h2>Organisation du cours de math</h2>
+    <p class="bientot">Contenu à venir.</p>
+  </section>
+
+  <section class="bloc panneau" id="autotips" hidden>
+    <h2>Auto'Tips</h2>
+    <ul class="infos">
+      <li>
+        <img src="images/commun/icone-automatismes.png" alt="" width="40" height="40">
+        Travailler les automatismes du programme
+      </li>
+      <li>
+        <img src="images/commun/icone-temps.png" alt="" width="40" height="40">
+        5 minutes au début de chaque séance
+      </li>
+      <li>
+        <img src="images/commun/icone-classeur.png" alt="" width="40" height="40">
+        Onglet 1 du classeur
+      </li>
+    </ul>
+
+    <h3>Choisis une série</h3>
+    <div class="selecteurs">
+      <label for="autotips-serie">Série
+        <select id="autotips-serie"></select>
+      </label>
+    </div>
+
+    <div id="autotips-zone" hidden>
+      <h3 id="autotips-titre"></h3>
+      <ol id="autotips-questions" class="questions"></ol>
+      <div class="actions">
+        <button type="button" id="autotips-correction-btn" class="bouton bouton-action" aria-expanded="false">Afficher la correction</button>
+        <button type="button" id="autotips-nouveau" class="bouton bouton-action">Nouvelles questions</button>
+      </div>
+    </div>
+
+    <h3>Leçon</h3>
+    <div class="selecteurs">
+      <label for="autotips-lecon">Auto'Tips liés à cette série
+        <select id="autotips-lecon" disabled></select>
+      </label>
+    </div>
+    <figure id="autotips-lecon-figure" class="autotips-figure" hidden>
+      <img id="autotips-lecon-image" class="document" src="" alt="" width="600" height="446">
+      <p id="autotips-lecon-absent" class="bientot" hidden>Cet Auto'Tips n'est pas encore disponible.</p>
+    </figure>
+  </section>
+
+  <section class="bloc panneau" id="sequences" hidden>
+    <h2>Séquences</h2>
+    <p class="bientot">Contenu à venir.</p>
+  </section>
+
+  <section class="bloc panneau" id="algebratips" hidden>
+    <h2>Algébra'Tips</h2>
+    <p class="bientot">Contenu à venir.</p>
+  </section>
+
+  <section class="bloc panneau" id="devoir" hidden>
+    <h2>Devoir</h2>
+    <p class="bientot">Contenu à venir.</p>
+  </section>
+
+  <section class="bloc panneau" id="evaluations" hidden>
+    <h2>Évaluations</h2>
+    <p class="bientot">Contenu à venir.</p>
+  </section>
+
+  <section class="bloc panneau" id="outils" hidden>
+    <h2>Boîte à outils</h2>
+    <p class="bientot">Contenu à venir.</p>
+  </section>
+</main>
+
+<footer class="pied">
+  <a href="index.html">Mathéma'Tips par Liza DELAPORTE</a>
+</footer>
+
+<script>
+(function () {
+  var boutons = document.querySelectorAll('.onglets [data-cible]');
+  var panneaux = document.querySelectorAll('.panneau');
+
+  function afficher(id) {
+    panneaux.forEach(function (p) { p.hidden = (p.id !== id); });
+    boutons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.cible === id ? 'true' : 'false');
+    });
+  }
+
+  boutons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      afficher(b.dataset.cible);
+      history.replaceState(null, '', '#' + b.dataset.cible);
+    });
+  });
+
+  // Ouverture directe via une adresse du type 6emes.html#sequences
+  var id = location.hash.slice(1);
+  if (id && document.querySelector('.onglets [data-cible="' + id + '"]')) afficher(id);
+})();
+
+</script>
+<script src="autotips.js"></script>
+<script src="autotips-6emes.js"></script>
+
+</body>
+</html>
