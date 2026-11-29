@@ -629,116 +629,150 @@
 
   /* ================= Interface ================= */
   function demarrer() {
-  var niveau = document.body.getAttribute('data-niveau') || '3emes';
-  var D = NIVEAUX[niveau];
-  var selSerie = document.getElementById('autotips-serie');
-  if (!selSerie || !D) return;
-  var zone = document.getElementById('autotips-zone');
-  var titre = document.getElementById('autotips-titre');
-  var liste = document.getElementById('autotips-questions');
-  var btnCorr = document.getElementById('autotips-correction-btn');
-  var btnNouv = document.getElementById('autotips-nouveau');
-  var selLecon = document.getElementById('autotips-lecon');
-  var figLecon = document.getElementById('autotips-lecon-figure');
-  var imgLecon = document.getElementById('autotips-lecon-image');
-  var absLecon = document.getElementById('autotips-lecon-absent');
-  var libelleLecon = document.getElementById('autotips-lecon-libelle');
-  var corrige = false;
+    var niveau = document.body.getAttribute('data-niveau') || '3emes';
+    var D = NIVEAUX[niveau];
+    var selSerie = document.getElementById('autotips-serie');
+    if (!selSerie || !D) return;
+    var zone = document.getElementById('autotips-zone');
+    var titre = document.getElementById('autotips-titre');
+    var btnNouv = document.getElementById('autotips-nouveau');
+    var selLecon = document.getElementById('autotips-lecon');
+    var figLecon = document.getElementById('autotips-lecon-figure');
+    var imgLecon = document.getElementById('autotips-lecon-image');
+    var absLecon = document.getElementById('autotips-lecon-absent');
+    var libelleLecon = document.getElementById('autotips-lecon-libelle');
+    var uneZone = document.getElementById('autotips-une-zone');
+    var uneContenu = document.getElementById('autotips-une-contenu');
+    var uneAbsent = document.getElementById('autotips-une-absent');
+    var btnUneNouveau = document.getElementById('autotips-une-nouveau');
 
-  /* Sans série choisie, la liste propose tous les Auto'Tips (1 à nbAutotips). */
-  function tousLesAutotips() {
-    var t = [];
-    for (var k = 1; k <= (D.nbAutotips || 32); k++) t.push(k);
-    return t;
-  }
+    /* Un bloc = une liste de questions + son bouton « correction » (séries, ou question unique d'un Auto'Tips). */
+    function Bloc(liste, bouton) { this.liste = liste; this.bouton = bouton; this.questions = []; this.corrige = false; }
+    Bloc.prototype.afficher = function (questions) {
+      var liste = this.liste;
+      this.questions = questions;
+      this.corrige = false;
+      liste.innerHTML = '';
+      questions.forEach(function (x, i) {
+        var li = document.createElement('li');
+        var obj = document.createElement('div'); obj.className = 'objectif';
+        obj.textContent = 'Auto\u2019Tips ' + x.at + ' \u2013 ' + D.titres[x.at];
+        var q = document.createElement('div'); q.className = 'enonce'; q.innerHTML = x.q;
+        var champ = document.createElement('input');
+        champ.type = 'text'; champ.className = 'champ-reponse'; champ.autocomplete = 'off';
+        champ.setAttribute('aria-label', 'Ta réponse à la question ' + (i + 1));
+        champ.placeholder = 'Ta réponse';
+        var verdict = document.createElement('div'); verdict.className = 'verdict'; verdict.hidden = true;
+        var rep = document.createElement('div'); rep.className = 'reponse'; rep.hidden = true;
+        rep.innerHTML = '<strong>Correction :</strong> ' + x.a;
+        li.appendChild(obj); li.appendChild(q); li.appendChild(champ); li.appendChild(verdict); li.appendChild(rep);
+        liste.appendChild(li);
+      });
+      this.majCorrection();
+    };
+    /* Applique (ou retire) la correction : vérifie chaque réponse tapée par l'élève. */
+    Bloc.prototype.majCorrection = function () {
+      var bloc = this;
+      bloc.bouton.setAttribute('aria-expanded', bloc.corrige ? 'true' : 'false');
+      bloc.bouton.textContent = bloc.corrige ? 'Masquer la correction' : 'Afficher la correction';
+      Array.prototype.forEach.call(bloc.liste.children, function (li, i) {
+        var champ = li.querySelector('.champ-reponse'), verdict = li.querySelector('.verdict'), rep = li.querySelector('.reponse');
+        li.classList.remove('juste', 'faux', 'vide');
+        champ.disabled = bloc.corrige;
+        verdict.hidden = true; rep.hidden = true;
+        if (!bloc.corrige) return;
+        var ok = verifier(bloc.questions[i] && bloc.questions[i].v, champ.value);
+        if (ok === true) {
+          li.classList.add('juste');
+          verdict.textContent = '\u2713 Bonne réponse !';
+          verdict.hidden = false;
+        } else {
+          li.classList.add(ok === null ? 'vide' : 'faux');
+          verdict.textContent = ok === null ? '\u2717 Pas de réponse.' : '\u2717 Ce n\u2019est pas la bonne réponse.';
+          verdict.hidden = false;
+          rep.hidden = false;
+        }
+      });
+    };
+    Bloc.prototype.basculer = function () { this.corrige = !this.corrige; this.majCorrection(); };
+    Bloc.prototype.vider = function () { this.questions = []; this.liste.innerHTML = ''; this.corrige = false; this.majCorrection(); };
 
-  function option(valeur, texte, desactive) {
-    var o = document.createElement('option');
-    o.value = valeur; o.textContent = texte; o.disabled = !!desactive;
-    return o;
-  }
-  selSerie.appendChild(option('', 'Choisir une série\u2026'));
-  for (var n = 1; n <= D.total; n++) {
-    selSerie.appendChild(serieComplete(D, n) ? option(String(n), 'Série ' + n) : option(String(n), 'Série ' + n + ' (bientôt disponible)', true));
-  }
+    var blocSerie = new Bloc(document.getElementById('autotips-questions'), document.getElementById('autotips-correction-btn'));
+    var blocUne = uneZone ? new Bloc(document.getElementById('autotips-une-questions'), document.getElementById('autotips-une-correction-btn')) : null;
 
-  var courantes = [];
+    /* Sans série choisie, la liste propose tous les Auto'Tips (1 à nbAutotips). */
+    function tousLesAutotips() {
+      var t = [];
+      for (var k = 1; k <= (D.nbAutotips || 32); k++) t.push(k);
+      return t;
+    }
 
-  /* Applique (ou retire) la correction : vérifie chaque réponse tapée par l'élève. */
-  function majBoutonCorrection() {
-    btnCorr.setAttribute('aria-expanded', corrige ? 'true' : 'false');
-    btnCorr.textContent = corrige ? 'Masquer la correction' : 'Afficher la correction';
-    Array.prototype.forEach.call(liste.children, function (li, i) {
-      var champ = li.querySelector('.champ-reponse'), verdict = li.querySelector('.verdict'), rep = li.querySelector('.reponse');
-      li.classList.remove('juste', 'faux', 'vide');
-      champ.disabled = corrige;
-      verdict.hidden = true; rep.hidden = true;
-      if (!corrige) return;
-      var ok = verifier(courantes[i] && courantes[i].v, champ.value);
-      if (ok === true) {
-        li.classList.add('juste');
-        verdict.textContent = '\u2713 Bonne réponse !';
-        verdict.hidden = false;
-      } else {
-        li.classList.add(ok === null ? 'vide' : 'faux');
-        verdict.textContent = ok === null ? '\u2717 Pas de réponse.' : '\u2717 Ce n\u2019est pas la bonne réponse.';
-        verdict.hidden = false;
-        rep.hidden = false;
+    function option(valeur, texte, desactive) {
+      var o = document.createElement('option');
+      o.value = valeur; o.textContent = texte; o.disabled = !!desactive;
+      return o;
+    }
+    selSerie.appendChild(option('', 'Choisir une série\u2026'));
+    for (var n = 1; n <= D.total; n++) {
+      selSerie.appendChild(serieComplete(D, n) ? option(String(n), 'Série ' + n) : option(String(n), 'Série ' + n + ' (bientôt disponible)', true));
+    }
+
+    function majLecons() {
+      var n = selSerie.value, l = n ? (D.series[n] || []) : tousLesAutotips();
+      if (libelleLecon) libelleLecon.textContent = n ? 'Auto\u2019Tips li\u00e9s \u00e0 cette s\u00e9rie' : 'Tous les Auto\u2019Tips';
+      selLecon.innerHTML = '';
+      figLecon.hidden = true;
+      if (uneZone) uneZone.hidden = true;
+      selLecon.appendChild(option('', l.length ? 'Choisir un Auto\u2019Tips\u2026' : 'Aucun Auto\u2019Tips pour cette série'));
+      l.forEach(function (x) { selLecon.appendChild(option(String(x), 'Auto\u2019Tips ' + x)); });
+      selLecon.disabled = !l.length;
+    }
+
+    function afficherSerie() {
+      var n = parseInt(selSerie.value, 10);
+      if (!n || !serieComplete(D, n)) {
+        if (n) selSerie.value = '';
+        zone.hidden = true; blocSerie.vider(); majLecons(); return;
       }
-    });
-  }
+      titre.textContent = 'Série ' + n;
+      blocSerie.afficher(questionsSerie(D, n));
+      zone.hidden = false;
+      majLecons();
+    }
 
-  function majLecons() {
-    var n = selSerie.value, l = n ? (D.series[n] || []) : tousLesAutotips();
-    if (libelleLecon) libelleLecon.textContent = n ? 'Auto\u2019Tips li\u00e9s \u00e0 cette s\u00e9rie' : 'Tous les Auto\u2019Tips';
-    selLecon.innerHTML = '';
-    figLecon.hidden = true;
-    selLecon.appendChild(option('', l.length ? 'Choisir un Auto\u2019Tips\u2026' : 'Aucun Auto\u2019Tips pour cette série'));
-    l.forEach(function (x) { selLecon.appendChild(option(String(x), 'Auto\u2019Tips ' + x)); });
-    selLecon.disabled = !l.length;
-  }
+    /* Sans série choisie : une question tirée au hasard sur l'Auto'Tips sélectionné, sous la leçon. */
+    function majQuestionUne() {
+      if (!blocUne) return;
+      var k = parseInt(selLecon.value, 10);
+      if (selSerie.value || !k) { uneZone.hidden = true; blocUne.vider(); return; }
+      uneZone.hidden = false;
+      var generateur = D.gen[k];
+      uneAbsent.hidden = !!generateur;
+      uneContenu.hidden = !generateur;
+      if (!generateur) { blocUne.vider(); return; }
+      var x = shuffle(generateur())[0];
+      blocUne.afficher([{ q: x.q, a: x.a, v: x.v, at: k }]);
+    }
 
-  function afficherSerie() {
-    var n = parseInt(selSerie.value, 10);
-    corrige = false;
-    if (!n || !serieComplete(D, n)) { if (n) selSerie.value = ''; zone.hidden = true; liste.innerHTML = ''; courantes = []; majBoutonCorrection(); majLecons(); return; }
-    titre.textContent = 'Série ' + n;
-    liste.innerHTML = '';
-    courantes = questionsSerie(D, n);
-    courantes.forEach(function (x, i) {
-      var li = document.createElement('li');
-      var obj = document.createElement('div'); obj.className = 'objectif';
-      obj.textContent = 'Auto\u2019Tips ' + x.at + ' \u2013 ' + D.titres[x.at];
-      var q = document.createElement('div'); q.className = 'enonce'; q.innerHTML = x.q;
-      var champ = document.createElement('input');
-      champ.type = 'text'; champ.className = 'champ-reponse'; champ.autocomplete = 'off';
-      champ.setAttribute('aria-label', 'Ta réponse à la question ' + (i + 1));
-      champ.placeholder = 'Ta réponse';
-      var verdict = document.createElement('div'); verdict.className = 'verdict'; verdict.hidden = true;
-      var rep = document.createElement('div'); rep.className = 'reponse'; rep.hidden = true;
-      rep.innerHTML = '<strong>Correction :</strong> ' + x.a;
-      li.appendChild(obj); li.appendChild(q); li.appendChild(champ); li.appendChild(verdict); li.appendChild(rep);
-      liste.appendChild(li);
-    });
-    zone.hidden = false;
-    majBoutonCorrection();
-    majLecons();
-  }
+    function afficherLecon() {
+      var k = parseInt(selLecon.value, 10);
+      if (!k) { figLecon.hidden = true; majQuestionUne(); return; }
+      figLecon.hidden = false; absLecon.hidden = true; imgLecon.hidden = false;
+      imgLecon.alt = 'Auto\u2019Tips ' + k;
+      imgLecon.src = D.dossier + 'autotips-' + k + '.png';
+      majQuestionUne();
+    }
 
-  function afficherLecon() {
-    var k = parseInt(selLecon.value, 10);
-    if (!k) { figLecon.hidden = true; return; }
-    figLecon.hidden = false; absLecon.hidden = true; imgLecon.hidden = false;
-    imgLecon.alt = 'Auto\u2019Tips ' + k;
-    imgLecon.src = D.dossier + 'autotips-' + k + '.png';
-  }
-
-  imgLecon.addEventListener('error', function () { imgLecon.hidden = true; absLecon.hidden = false; });
-  selSerie.addEventListener('change', afficherSerie);
-  btnNouv.addEventListener('click', afficherSerie);
-  btnCorr.addEventListener('click', function () { corrige = !corrige; majBoutonCorrection(); });
-  selLecon.addEventListener('change', afficherLecon);
-  afficherSerie();
+    imgLecon.addEventListener('error', function () { imgLecon.hidden = true; absLecon.hidden = false; });
+    selSerie.addEventListener('change', afficherSerie);
+    btnNouv.addEventListener('click', afficherSerie);
+    blocSerie.bouton.addEventListener('click', function () { blocSerie.basculer(); });
+    selLecon.addEventListener('change', afficherLecon);
+    if (blocUne) {
+      btnUneNouveau.addEventListener('click', majQuestionUne);
+      blocUne.bouton.addEventListener('click', function () { blocUne.basculer(); });
+    }
+    afficherSerie();
   }
 
   if (typeof document !== 'undefined') {

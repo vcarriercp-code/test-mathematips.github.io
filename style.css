@@ -156,3 +156,7 @@ summary { cursor: pointer; font-weight: 600; }
 .atelier .bouton:first-child { background: var(--fond); }
 
 .objectif { font-size: 0.85rem; font-style: italic; margin-bottom: 6px; opacity: 0.85; }
+
+/* Question unique sur un Auto'Tips (sans série choisie) */
+.questions-une { grid-template-columns: 1fr; max-width: 560px; }
+.questions-une li::before { content: "Question"; }
