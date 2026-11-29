@@ -277,6 +277,93 @@
     ]);
   }
 
+  /* 7 – Reconnaître une fraction sur des représentations variées (figures dessinées en SVG) */
+  var CLAIR = '#F2E5E4', FONCE = '#C29F9D', TRAIT = '#231C1B';
+  function svg(w, h, contenu) {
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" style="display:block;max-width:100%;height:auto;margin-top:8px" role="img" aria-label="Figure à observer">' + contenu + '</svg>';
+  }
+  /* d cases dont n sont choisies au hasard : tableau de booléens */
+  function choix(d, n) {
+    var idx = shuffle(Array.apply(null, { length: d }).map(function (x, i) { return i; })).slice(0, n), t = [];
+    for (var i = 0; i < d; i++) t.push(idx.indexOf(i) >= 0);
+    return t;
+  }
+  function style7(rempli) { return ' fill="' + (rempli ? FONCE : CLAIR) + '" stroke="' + TRAIT + '" stroke-width="2" stroke-linejoin="round"'; }
+  function svgDisque(d, n) {
+    var c = 75, R = 70, ch = choix(d, n), s = '';
+    for (var i = 0; i < d; i++) {
+      var a0 = -Math.PI / 2 + i * 2 * Math.PI / d, a1 = a0 + 2 * Math.PI / d;
+      s += '<path d="M' + c + ' ' + c + ' L' + (c + R * Math.cos(a0)).toFixed(2) + ' ' + (c + R * Math.sin(a0)).toFixed(2) +
+        ' A' + R + ' ' + R + ' 0 0 1 ' + (c + R * Math.cos(a1)).toFixed(2) + ' ' + (c + R * Math.sin(a1)).toFixed(2) + ' Z"' + style7(ch[i]) + '/>';
+    }
+    return svg(150, 150, s);
+  }
+  function svgBarre(d, n) {
+    var ch = choix(d, n), w = 240 / d, s = '';
+    for (var i = 0; i < d; i++) s += '<rect x="' + (2 + i * w).toFixed(2) + '" y="2" width="' + w.toFixed(2) + '" height="56"' + style7(ch[i]) + '/>';
+    return svg(244, 60, s);
+  }
+  function svgGrille(lignes, colonnes, n) {
+    var ch = choix(lignes * colonnes, n), s = '';
+    for (var i = 0; i < lignes * colonnes; i++) {
+      s += '<rect x="' + (2 + (i % colonnes) * 36) + '" y="' + (2 + Math.floor(i / colonnes) * 36) + '" width="36" height="36"' + style7(ch[i]) + '/>';
+    }
+    return svg(colonnes * 36 + 4, lignes * 36 + 4, s);
+  }
+  function svgDroite(d, L, n) {
+    var x0 = 20, unite = 260 / L, s = '<line x1="10" y1="40" x2="296" y2="40" stroke="' + TRAIT + '" stroke-width="2"/>';
+    for (var i = 0; i <= d * L; i++) {
+      var x = (x0 + i * unite / d).toFixed(2), grand = i % d === 0;
+      s += '<line x1="' + x + '" y1="' + (grand ? 30 : 34) + '" x2="' + x + '" y2="' + (grand ? 50 : 46) + '" stroke="' + TRAIT + '" stroke-width="2"/>';
+      if (grand) s += '<text x="' + x + '" y="68" text-anchor="middle" font-size="14" fill="' + TRAIT + '">' + (i / d) + '</text>';
+    }
+    var px = (x0 + n * unite / d).toFixed(2);
+    s += '<circle cx="' + px + '" cy="40" r="5" fill="' + TRAIT + '"/><text x="' + px + '" y="22" text-anchor="middle" font-size="15" font-weight="bold" fill="' + TRAIT + '">A</text>';
+    return svg(310, 76, s);
+  }
+  function gen7() {
+    var d1 = pick([3, 4, 5, 6, 8, 10]), n1 = rnd(1, d1 - 1);
+    var d2 = pick([3, 4, 5, 6, 8, 10]), n2 = rnd(1, d2 - 1);
+    var dims = pick([[2, 3], [2, 4], [3, 3], [2, 5], [3, 4]]), t3 = dims[0] * dims[1], n3 = rnd(1, t3 - 1);
+    var d4 = pick([2, 3, 4, 5, 6, 8, 10]), L = pick([1, 2]), n4;
+    do { n4 = rnd(1, d4 * L - 1); } while (n4 % d4 === 0);
+    return shuffle([
+      { q: 'Quelle fraction du disque est coloriée ?' + svgDisque(d1, n1), a: n1 + (n1 > 1 ? ' parts coloriées' : ' part coloriée') + ' sur ' + d1 + ' parts égales : ' + frac(n1, d1), v: vFrac(n1, d1) },
+      { q: 'Quelle fraction du rectangle est coloriée ?' + svgBarre(d2, n2), a: n2 + (n2 > 1 ? ' parts coloriées' : ' part coloriée') + ' sur ' + d2 + ' parts égales : ' + frac(n2, d2), v: vFrac(n2, d2) },
+      { q: 'Quelle fraction de la figure est coloriée ?' + svgGrille(dims[0], dims[1], n3), a: n3 + (n3 > 1 ? ' cases coloriées' : ' case coloriée') + ' sur ' + t3 + ' : ' + frac(n3, t3), v: vFrac(n3, t3) },
+      { q: 'Quelle fraction repère le point A sur cette droite graduée ?' + svgDroite(d4, L, n4), a: 'Une unité est partagée en ' + d4 + ' : le point A est à ' + frac(n4, d4), v: vFrac(n4, d4) }
+    ]);
+  }
+
+  /* 12 – Préfixes (kilo à milli) et relations entre le mètre et ses multiples / sous-multiples */
+  var VOC_PREFIXES = ['kilo', 'hecto', 'deca', 'deci', 'centi', 'milli'];
+  function gen12() {
+    var nombres = [['1 km', 'm', 1000], ['1 hm', 'm', 100], ['1 dam', 'm', 10], ['1 m', 'dm', 10], ['1 m', 'cm', 100], ['1 m', 'mm', 1000]];
+    var prefixes = [['\u00ab mille \u00bb', 'kilo'], ['\u00ab cent \u00bb', 'hecto'], ['\u00ab dix \u00bb', 'déca'], ['\u00ab un dixième \u00bb', 'déci'],
+      ['\u00ab un centième \u00bb', 'centi'], ['\u00ab un millième \u00bb', 'milli']];
+    var out = shuffle(nombres).slice(0, 2).map(function (x) {
+      return { q: 'Complète : ' + x[0] + ' = \u2026 ' + x[1], a: x[0] + ' = ' + fr(x[2]) + ' ' + x[1], v: vNum(x[2]) };
+    });
+    shuffle(prefixes).slice(0, 2).forEach(function (x) {
+      out.push({ q: 'Quel préfixe signifie ' + x[0] + ' ?', a: 'Le préfixe ' + x[1] + '.', v: vMots([[x[1].replace('é', 'e')]], VOC_PREFIXES) });
+    });
+    return shuffle(out);
+  }
+
+  /* 13 et 14 – Longueurs : unités successives, puis conversions de 1 à 3 rangs */
+  var UNITES_LONGUEUR = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
+  function conversionsLongueur(maxRangs) {
+    return unique4(function () {
+      var i = rnd(0, 6), j, rangs;
+      do { j = rnd(0, 6); rangs = Math.abs(j - i); } while (j === i || rangs > maxRangs);
+      var v = String(j > i ? (Math.random() < 0.3 ? rnd(11, 99) / 10 : rnd(1, 99)) : rnd(1, 99) * Math.pow(10, rangs - 1));
+      var res = deplacer(v, j - i);
+      return { q: 'Convertis ' + frStr(v) + NBSP + UNITES_LONGUEUR[i] + ' en ' + UNITES_LONGUEUR[j] + '.', a: frStr(v) + NBSP + UNITES_LONGUEUR[i] + ' = ' + frStr(res) + NBSP + UNITES_LONGUEUR[j], v: vNum(Number(res), UNITES_LONGUEUR[j]) };
+    });
+  }
+  function gen13() { return conversionsLongueur(1); }
+  function gen14() { return conversionsLongueur(3); }
+
   var TITRES = {
     1: 'Connaître les tables de multiplication',
     2: 'Connaître les relations entre 1 ; 1/10 ; 1/100 et 1/1000',
@@ -284,10 +371,14 @@
     4: 'Passer d\u2019une fraction décimale ou somme de fractions décimales à une écriture décimale et inversement',
     5: 'Multiplier un nombre décimal par 1, 10, 100 ou 1 000',
     6: 'Diviser un nombre décimal par 1, 10, 100 ou 1 000',
+    7: 'Reconnaître une fraction sur des représentations variées',
     8: 'Connaître des relations entre fractions usuelles',
     9: 'Connaître les fractions usuelles',
     10: 'Connaître les notions de multiple et diviseur',
     11: 'Calculer la fraction d\u2019une quantité',
+    12: 'Connaître les préfixes (kilo à milli) et les relations entre le mètre et ses multiples/sous-multiples',
+    13: 'Connaître les relations entre deux unités successives de longueur',
+    14: 'Convertir des longueurs',
     18: 'Savoir l\u2019aire de 1 cm\u00b2, 1 m\u00b2, 1 dm\u00b2',
     20: 'Connaître les relations entre deux unités successives d\u2019aire',
     23: 'Connaître les unités de mesure de durée : jour, heure, minute, seconde et leurs relations',
@@ -299,11 +390,10 @@
     31: 'Repérer des relations multiplicatives simples (double, quadruple, moitié, tiers, quart)',
     32: 'Associer \u00ab 4 fois plus grand, 4 fois plus petit, 5 fois plus, 5 fois moins \u00bb à une multiplication ou division'
   };
-  var GEN = { 1: gen1, 2: gen2, 3: gen3, 4: gen4, 5: gen5, 6: gen6, 8: gen8, 9: gen9, 10: gen10, 11: gen11, 18: gen18, 20: gen20,
+  var GEN = { 1: gen1, 2: gen2, 3: gen3, 4: gen4, 5: gen5, 6: gen6, 7: gen7, 8: gen8, 9: gen9, 10: gen10, 11: gen11, 12: gen12, 13: gen13, 14: gen14, 18: gen18, 20: gen20,
     23: gen23, 24: gen24, 25: gen25, 26: gen26, 27: gen27, 29: gen29, 31: gen31, 32: gen32 };
 
-  /* Séries 14 à 35 : à compléter. Les séries 1 à 6 contiennent des Auto'Tips (7, 12, 13, 14) dont le nom n'est pas encore donné :
-     elles restent grisées tant que leurs générateurs n'existent pas. */
+  /* Séries 14 à 35 : à compléter. */
   var SERIES = {
     1: [1, 7], 2: [1, 2, 7, 12], 3: [2, 12, 23, 31], 4: [1, 3, 7, 13, 23, 31], 5: [2, 3, 4, 12, 13, 24], 6: [4, 5, 14, 23, 24, 31],
     7: [3, 5, 9, 25], 8: [1, 9, 24, 25], 9: [2, 4, 5, 26], 10: [9, 26, 31, 32], 11: [18, 23, 25, 32], 12: [6, 18, 24, 26], 13: [3, 5, 6, 32]
